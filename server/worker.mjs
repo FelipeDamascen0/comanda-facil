@@ -1,0 +1,3 @@
+import {platform} from './platform.mjs';
+import {api} from './api.mjs';
+export default {async fetch(req,env){let res=new URL(req.url).pathname.startsWith('/api/platform/')?await platform(req,env):new URL(req.url).pathname.startsWith('/api/')?await api(req,env):await env.ASSETS.fetch(req);res=new Response(res.body,res);res.headers.set('X-Content-Type-Options','nosniff');res.headers.set('Referrer-Policy','no-referrer');res.headers.set('X-Frame-Options','DENY');res.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");return res;}};

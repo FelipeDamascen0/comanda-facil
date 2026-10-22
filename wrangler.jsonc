@@ -1,0 +1,10 @@
+{
+  "name": "comanda-facil",
+  "main": "server/worker.mjs",
+  "no_bundle": true,
+  "find_additional_modules": true,
+  "rules": [{"type": "ESModule", "globs": ["api.mjs", "platform.mjs", "security.mjs", "schedule.mjs", "media.mjs"], "fallthrough": false}],
+  "compatibility_date": "2026-09-01",
+  "assets": {"directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"]},
+  "d1_databases": [{"binding": "DB", "database_name": "comanda-facil", "database_id": "8135b51b-ae16-4721-ac56-56ea47ed66ff", "migrations_dir": "server/migrations"}]
+}

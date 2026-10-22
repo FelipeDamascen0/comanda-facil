@@ -1,0 +1,13 @@
+ALTER TABLE visits ADD COLUMN checkout_locked INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE participants ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE participants ADD COLUMN joined_at INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE restaurants ADD COLUMN entry_pin_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE restaurants ADD COLUMN entry_pin_expires INTEGER NOT NULL DEFAULT 0;
+CREATE TRIGGER guard_checkout_order BEFORE INSERT ON orders BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM visits WHERE id=NEW.visit_id AND checkout_locked=1) THEN RAISE(ABORT,'CHECKOUT_LOCKED') END;
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM participants WHERE id=NEW.participant_id AND blocked=1) THEN RAISE(ABORT,'PARTICIPANT_BLOCKED') END;
+END;
+CREATE TRIGGER guard_checkout_participant BEFORE INSERT ON participants BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM visits WHERE id=NEW.visit_id AND checkout_locked=1) THEN RAISE(ABORT,'CHECKOUT_LOCKED') END;
+END;
+CREATE INDEX participants_session ON participants(token,blocked);

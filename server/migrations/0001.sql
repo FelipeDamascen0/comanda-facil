@@ -1,0 +1,24 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE restaurants(id TEXT PRIMARY KEY,name TEXT NOT NULL,slug TEXT UNIQUE NOT NULL,logo TEXT NOT NULL DEFAULT '',hours TEXT NOT NULL DEFAULT '',info TEXT NOT NULL DEFAULT '');
+CREATE TABLE users(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('admin','cashier','kitchen')),password TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE auth(token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires INTEGER NOT NULL);
+CREATE TABLE rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires INTEGER NOT NULL);
+CREATE TABLE tables(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),name TEXT NOT NULL,qr TEXT UNIQUE NOT NULL,UNIQUE(restaurant_id,name));
+CREATE TABLE visits(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),table_id TEXT NOT NULL REFERENCES tables(id),code TEXT NOT NULL,code_expires INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')),opened TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),closed TEXT,discount INTEGER NOT NULL DEFAULT 0 CHECK(discount>=0),reason TEXT NOT NULL DEFAULT '',method TEXT);
+CREATE UNIQUE INDEX one_open_visit ON visits(table_id) WHERE status='open';
+CREATE TABLE participants(id TEXT PRIMARY KEY,visit_id TEXT NOT NULL REFERENCES visits(id),name TEXT NOT NULL,token TEXT UNIQUE NOT NULL);
+CREATE TABLE products(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price INTEGER NOT NULL CHECK(price>=0),image TEXT NOT NULL DEFAULT '',available INTEGER NOT NULL DEFAULT 1,options TEXT NOT NULL DEFAULT '[]',version TEXT NOT NULL);
+CREATE TABLE orders(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),visit_id TEXT NOT NULL REFERENCES visits(id),participant_id TEXT NOT NULL REFERENCES participants(id),idem TEXT NOT NULL,request_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'sent' CHECK(status IN ('sent','accepted','preparing','ready','delivered','cancelled')),items TEXT NOT NULL,total INTEGER NOT NULL CHECK(total>=0),created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),updated TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),cancel_reason TEXT NOT NULL DEFAULT '',UNIQUE(participant_id,idem));
+CREATE INDEX orders_tenant ON orders(restaurant_id,created);
+CREATE INDEX orders_visit ON orders(visit_id);
+CREATE INDEX participants_visit ON participants(visit_id);
+CREATE TABLE payments(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),visit_id TEXT UNIQUE NOT NULL REFERENCES visits(id),amount INTEGER NOT NULL,method TEXT NOT NULL,created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+CREATE TABLE calls(id TEXT PRIMARY KEY,restaurant_id TEXT NOT NULL REFERENCES restaurants(id),visit_id TEXT NOT NULL REFERENCES visits(id),kind TEXT NOT NULL CHECK(kind IN ('waiter','bill')),done INTEGER NOT NULL DEFAULT 0,created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+CREATE UNIQUE INDEX pending_call ON calls(visit_id,kind) WHERE done=0;
+CREATE TABLE audit(id INTEGER PRIMARY KEY AUTOINCREMENT,restaurant_id TEXT NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',created TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+CREATE TRIGGER guard_order BEFORE INSERT ON orders BEGIN SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM visits v JOIN participants p ON p.visit_id=v.id WHERE v.id=NEW.visit_id AND v.restaurant_id=NEW.restaurant_id AND v.status='open' AND p.id=NEW.participant_id) THEN RAISE(ABORT,'VISIT_CLOSED') END; END;
+CREATE TRIGGER guard_participant BEFORE INSERT ON participants BEGIN SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM visits WHERE id=NEW.visit_id AND status='open') THEN RAISE(ABORT,'VISIT_CLOSED') END; END;
+CREATE TRIGGER visit_payment AFTER UPDATE OF status ON visits WHEN NEW.status='closed' AND OLD.status='open' BEGIN
+INSERT INTO payments(id,restaurant_id,visit_id,amount,method) SELECT NEW.id,NEW.restaurant_id,NEW.id,COALESCE(SUM(total),0)-NEW.discount,NEW.method FROM orders WHERE visit_id=NEW.id AND status!='cancelled';
+UPDATE calls SET done=1 WHERE visit_id=NEW.id;
+END;
