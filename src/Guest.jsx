@@ -29,15 +29,15 @@ export function AccountSummary({state}){
   <div className="account-table-total"><h3>Conta da mesa {state.participant.table_name}</h3><div><span>Consumo de toda a mesa</span><strong>{money(account.subtotal)}</strong></div>
    {account.discount>0&&<div><span>Desconto da mesa</span><strong>− {money(account.discount)}</strong></div>}
    <div className="account-grand-total"><span>{closed?'Total recebido pelo caixa':'Total da mesa'}</span><strong>{money(account.total)}</strong></div>
+   {!closed&&account.paid>0&&<><div className="paid-line"><span>Já pago</span><strong>{money(account.paid)}</strong></div><div className="left-line"><span>{account.remaining>0?'Falta pagar':'Conta quitada'}</span><strong>{money(account.remaining)}</strong></div></>}
    <p>{closed?'Resumo de consumo. Não substitui documento fiscal.':'O total inclui os demais participantes. A divisão do pagamento deve ser combinada com a equipe.'}</p>
   </div>
   {!closed&&bill&&!bill.done&&PAY[bill.pay_method]&&bill.pay_method!=='pix'&&<div className="pay-note"><b>{PAY[bill.pay_method].label}</b> · {PAY[bill.pay_method].wait}</div>}
-  {!closed&&account.pix&&bill?.pay_method==='pix'&&!bill.done&&<PixBox payload={account.pix} amount={account.total} note="Valor total da mesa. Para dividir, combine com a equipe. Depois de pagar, mostre o comprovante: o caixa confirma o recebimento."/>}
  </section>;
 }
 
 export const PAY={
- pix:{icon:QrCode,label:'Pix',hint:'Pague pelo celular agora',wait:'Pague pelo QR Code abaixo e mostre o comprovante.'},
+ pix:{icon:QrCode,label:'Pix',hint:'QR Code na tela',wait:'Pague pelo QR Code abaixo.'},
  card:{icon:CreditCard,label:'Cartão',hint:'Levamos a maquininha',wait:'A equipe está levando a maquininha.'},
  cash:{icon:Banknote,label:'Dinheiro',hint:'Levamos o troco',wait:'A equipe está vindo receber.'},
  counter:{icon:Store,label:'No caixa',hint:'Vou pagar no balcão',wait:'Pode ir ao caixa quando quiser.'},
@@ -46,10 +46,10 @@ export const PAY={
 function ServiceActions({state,onState,onBill,Button}){
  const[busy,setBusy]=useState(''),[error,setError]=useState(''),[,setClock]=useState(0);
  const gate=useRef(false);
+ const[choosing,setChoosing]=useState(false),[pixPart,setPixPart]=useState('own');
  useEffect(()=>{const timer=setInterval(()=>setClock(n=>n+1),30000);return()=>clearInterval(timer)},[]);
  if(state.account?.status==='closed')return null;
  const waiter=state.account?.calls?.find(c=>c.kind==='waiter'),bill=state.account?.calls?.find(c=>c.kind==='bill');
- const[choosing,setChoosing]=useState(false);
  const hasPix=!!state.account?.pix;
  async function request(kind,method){
   if(gate.current)return;gate.current=true;setBusy(kind);setError('');
@@ -57,7 +57,7 @@ function ServiceActions({state,onState,onBill,Button}){
    const result=await api('/guest/call',{kind,...(method?{method}:{})});
    if(kind==='bill')setChoosing(false);
    onState(previous=>previous?{...previous,account:{...previous.account,calls:[...(previous.account?.calls||[]).filter(c=>c.kind!==kind),result.call]}}:previous);
-   if(kind==='bill')onBill();
+   if(kind==='bill'&&method!=='pix')onBill();
   }catch(e){setError(e.message)}finally{gate.current=false;setBusy('')}
  }
  return <section className="service-actions" aria-label="Atendimento da mesa">
@@ -69,6 +69,7 @@ function ServiceActions({state,onState,onBill,Button}){
    <Receipt size={22}/><div className="service-copy" role="status"><strong>{choosing?'Como você vai pagar?':state.account?.locked?'Conta em conferência':bill&&!bill.done?'Conta solicitada':bill?.done?'Solicitação de conta atendida':'Pronto para fechar?'}</strong><p>{choosing?'A equipe já se prepara para te atender.':bill&&!bill.done&&PAY[bill.pay_method]?`${waiting(bill.created)} · ${PAY[bill.pay_method].wait}`:state.account?.locked?'Confira o resumo enquanto o caixa verifica a conta.':bill&&!bill.done?`${waiting(bill.created)} · A equipe já foi avisada.`:'Escolha como pagar e a equipe vem até você.'}</p></div>
    {choosing?<div className="pay-choice">{Object.entries(PAY).filter(([id])=>id!=='pix'||hasPix).map(([id,p])=><button key={id} disabled={!!busy} className={bill?.pay_method===id&&!bill.done?'selected':''} onClick={()=>request('bill',id)}><span><p.icon size={22}/></span><b>{p.label}</b><small>{p.hint}</small></button>)}<button className="text-button" onClick={()=>setChoosing(false)}>Voltar</button></div>
    :<>{bill&&!bill.done||state.account?.locked?<Button disabled={!!busy} onClick={onBill}>Ver resumo da conta</Button>:<Button className="primary" disabled={!!busy} onClick={()=>setChoosing(true)}>{busy==='bill'?'Enviando…':bill?.done?'Pedir a conta novamente':'Pedir a conta'}</Button>}
+   {bill&&!bill.done&&bill.pay_method==='pix'&&state.account?.pix&&(()=>{const acc=state.account,own=!!acc.ownPix&&pixPart==='own';return <div className="pay-inline">{acc.ownPix&&<div className="pix-part" role="radiogroup" aria-label="Quanto pagar"><button type="button" className={own?'selected':''} onClick={()=>setPixPart('own')}>Só a minha parte<b>{money(acc.own)}</b></button><button type="button" className={!own?'selected':''} onClick={()=>setPixPart('all')}>{acc.paid>0?'Tudo o que falta':'A mesa toda'}<b>{money(acc.remaining)}</b></button></div>}<PixBox payload={own?acc.ownPix:acc.pix} amount={own?acc.own:acc.remaining} note="Abra o app do seu banco, escolha Pix > Ler QR Code (ou use o Pix copia e cola). O valor já vem preenchido. Depois, mostre o comprovante à equipe."/></div>})()}
    {bill&&!bill.done&&!state.account?.locked&&<button className="text-button" disabled={!!busy} onClick={()=>setChoosing(true)}>Trocar forma de pagamento</button>}</>}
   </div>
   {error&&<p className="error-text" role="alert">{error}</p>}

@@ -135,3 +135,40 @@
 .focus-mode .operation-title h1{font-size:24px}
 .k-ready-list b{white-space:nowrap}
 @media(max-width:760px){.k-todo{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.k-todo::-webkit-scrollbar{display:none}.k-todo>*{flex-shrink:0;white-space:nowrap}}
+.pay-inline{grid-column:1/-1}.pay-inline .pix-box{margin:4px 0 0;background:#fff}
+.alert.pix-missing{background:var(--amber-bg);border-color:#f0d49e;color:#7a4c0f;flex-wrap:wrap}.alert.pix-missing .btn{min-height:38px;padding:6px 14px}
+
+/* ---------- Conta com pagamentos registrados ---------- */
+.bill-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 0 12px;position:relative}
+.bill-summary>div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px;border-radius:14px;background:#f5f7f6}
+.bill-summary small{font-size:12px;color:var(--muted)}.bill-summary strong{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bill-summary span{font-size:11px;color:var(--muted)}.bill-summary strong.ok{color:var(--green)}
+.bill-summary>.left{background:var(--amber-bg)}.bill-summary>.left strong{color:#9a5f14;font-size:26px}
+.bill-summary>.left.zero{background:var(--green-bg)}.bill-summary>.left.zero strong{color:var(--green)}
+.bill-progress{grid-column:1/-1;height:6px;border-radius:6px;background:#e8eeea;overflow:hidden;display:block}.bill-progress b{display:block;height:100%;background:var(--green);transition:width .3s}
+.table-sheet>.bill-hero-actions{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.table-sheet>.bill-note{text-align:center}
+.bill-person summary .person-pay{min-height:32px;padding:4px 10px;font-size:12px}
+.paid-tag{font-style:normal;font-size:11px;font-weight:700;color:var(--green);background:var(--green-bg);border-radius:999px;padding:2px 8px}
+.pay-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pay-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #cfe3d6;background:#f6fbf7;border-radius:12px}
+.pay-list li>div{flex:1;display:flex;flex-direction:column;min-width:0}.pay-list b{font-size:15px}.pay-list small{font-size:12px;color:var(--muted)}
+.pay-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--green);color:#fff;flex-shrink:0}
+.pay-form{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);margin-top:16px}
+.pay-form h3{margin:0}
+.pay-form .field{margin:0}
+.payer-chips{display:flex;gap:8px;flex-wrap:wrap}
+.payer-chips button{border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.payer-chips button.selected{background:var(--ink);border-color:var(--ink);color:#fff}
+.safe-check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:2px solid #efcf95;background:var(--amber-bg);cursor:pointer;font-size:14px;font-weight:600;color:#6b430f}
+.safe-check input{width:20px;height:20px;margin-top:1px;flex-shrink:0;accent-color:var(--green)}
+.safe-check svg{flex-shrink:0;color:#9a5f14}.safe-check small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.safe-check:has(input:checked){border-color:var(--green);background:var(--green-bg);color:var(--green)}.safe-check:has(input:checked) svg{color:var(--green)}
+.pay-submit{min-height:52px;font-size:16px}
+@media(max-width:600px){.bill-summary strong{font-size:17px}.bill-summary>.left strong{font-size:20px}}
+.paid-line,.left-line{display:flex;justify-content:space-between;gap:12px;margin:10px 0 0;font-size:14px}
+.paid-line strong{color:var(--green)}.left-line{font-size:17px;font-weight:700}.left-line strong{color:#9a5f14}
+.pix-part{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.pix-part button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--ink-2)}
+.pix-part button b{font-size:17px;color:var(--ink)}.pix-part button.selected{border-color:var(--ink);background:#f4f9e6}
+.table-sheet>.alert{margin:12px 24px 0}@media(max-width:600px){.table-sheet>.alert{margin-inline:16px}}
