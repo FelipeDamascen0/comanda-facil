@@ -35,7 +35,7 @@ O endereço 127.0.0.1 funciona neste computador, enquanto o servidor estiver lig
 5. Ative o som e, se desejado, as notificações do navegador. Mantenha o painel aberto e a tela ativa.
 6. Acompanhe vencimentos e renove após recebimento. Suspensão e expiração bloqueiam as APIs operacionais, inclusive convidados; evite suspender durante atendimento.
 
-Não há integração bancária, cobrança recorrente automática, emissão fiscal, Web Push com navegador fechado, impressão térmica, estoque ou contas a pagar. O adaptador de pagamentos está desativado. Esses recursos não devem ser anunciados como disponíveis.
+Disponível: impressão de comandas e pré-contas (térmica 58/80 mm, pelo navegador), QR Pix estático com o valor da conta e entrada da equipe por PIN em aparelhos autorizados. Não há confirmação automática de Pix (o caixa confere o comprovante), cobrança recorrente automática, emissão fiscal, Web Push com navegador fechado, delivery, estoque ou contas a pagar. Esses recursos não devem ser anunciados como disponíveis.
 
 ## Publicação na Cloudflare (última etapa)
 
@@ -117,3 +117,31 @@ O QR Code é permanente por mesa e não exige código de visita. O cliente infor
 Fotos e logo são enviadas em JPG, PNG ou WebP (até 10 MB na seleção, reduzidas a até 1.200 px e 350 KB). O backend valida formato, assinatura, tamanho e vínculo com o restaurante. Arquivos são persistidos na tabela media, servidos com tipo de imagem e nosniff, sem depender de links externos. Limite de armazenamento: 50 MB por restaurante. Imagens antigas não são apagadas automaticamente; monitorar cota e limpar apenas arquivos sem referência em manutenção autorizada. O armazenamento D1 em base64 consome cerca de 33% a mais que o arquivo binário.
 
 O link trycloudflare.com serve somente para teste e depende do computador ligado e dos processos locais. Ao recriar o túnel, o domínio muda e os QR Codes de teste precisam ser gerados novamente. A interface usa consultas curtas, compatíveis com Quick Tunnels, que não suportam SSE. Referência: https://developers.cloudflare.com/tunnel/get-started/
+
+## Atualização: pronto para vender (migração 0006)
+
+Novidades:
+
+- **Impressão de comandas.** Botão de impressora em cada pedido e impressão automática de pedidos novos (Cozinha → Impressão), em papel de 58 ou 80 mm. Para imprimir sem a janela de confirmação, abra o Chrome/Edge do posto da cozinha com `--kiosk-printing`.
+- **Pix na conta.** Em Configurações → Pix na conta, cadastre a chave. O cliente vê o QR com o valor da mesa na aba Conta, e o caixa vê o mesmo QR e pode imprimir a pré-conta com ele. O Pix é estático: o caixa confere o comprovante antes de encerrar.
+- **Entrada por PIN.** Em Configurações, autorize os aparelhos fixos (tablet da cozinha, celular do caixa) e gere um PIN de 6 números para cada garçom ou cozinheiro. O PIN só funciona em aparelhos autorizados; administradores continuam entrando com e-mail e senha.
+- **Menos consumo da Cloudflare.** O painel consulta `/api/pulse` (uma leitura) a cada 3 segundos e só baixa o estado completo quando algo muda, ou a cada 30 segundos.
+- **Fotos no R2 (opcional).** Com o binding `MEDIA` configurado, as fotos novas vão para o R2 e não ocupam mais o D1. As fotos antigas continuam no D1 e são exibidas normalmente.
+- **Página de vendas** em `/conheca`. Preencha `WHATSAPP` e `PRICE` no início de `src/Landing.jsx`.
+
+Atualizar a produção (nesta ordem):
+
+```powershell
+pnpm exec wrangler d1 export comanda-facil --remote --output backup-antes-0006.sql
+pnpm exec wrangler d1 execute comanda-facil --remote --file server/migrations/0006.sql
+```
+
+Para as fotos no R2 (opcional, recomendado antes de passar de uns 10 restaurantes):
+
+```powershell
+pnpm exec wrangler r2 bucket create comanda-facil-media
+```
+
+Depois, adicione em `wrangler.jsonc`: `"r2_buckets": [{"binding": "MEDIA", "bucket_name": "comanda-facil-media"}]`. Os scripts `prepare-pages.mjs` e `deploy-direct.mjs` levam esse binding junto. Por fim, faça o build e publique o Worker e o Pages como antes. Instalação local: `node server/upgrade-local.mjs`.
+
+Recomendação: passe para o plano Workers Paid (US$ 5/mês) antes de atender vários restaurantes. O plano gratuito limita a 100 mil requisições por dia.

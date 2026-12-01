@@ -1,5 +1,9 @@
 import React,{useRef,useState} from 'react';
 import {requestJSON} from './Reliability.jsx';
+import {Printer} from 'lucide-react';
+import {pixPayload} from '../server/pix.mjs';
+import PixBox,{pixImage} from './PixBox.jsx';
+import {printBill} from './Printing.jsx';
 const money=n=>(Number(n||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const labels={sent:'Novo pedido',accepted:'Aceito',preparing:'Em preparo',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado'};
 export default function CashierBill({table,data,run,onClose,ui}){
@@ -8,6 +12,9 @@ export default function CashierBill({table,data,run,onClose,ui}){
  const gate=useRef(false);
  const orders=data.orders.filter(o=>o.visit_id===table.visit_id);
  const discountCents=Math.round(Number(discount)*100);
+ const r=data.restaurant,due=table.total-(Number.isSafeInteger(discountCents)&&discountCents>=0?discountCents:0);
+ const pix=r?.pix_key&&due>0?pixPayload({key:r.pix_key,name:r.pix_name,city:r.pix_city,amount:due,txid:'MESA'+table.name}):'';
+ async function printPreBill(){printBill({restaurantName:r?.name||'',table:table.name,orders,subtotal:table.total,discount:due===table.total?0:discountCents,pixImage:pix?await pixImage(pix):''})}
  const canClose=!!table.checkout_locked&&orders.every(o=>['delivered','cancelled'].includes(o.status))&&Number.isSafeInteger(discountCents)&&discountCents>=0&&discountCents<=table.total;
  async function perform(path,body,finish=false){
   if(gate.current)return;gate.current=true;setBusy(true);setError('');
@@ -28,7 +35,9 @@ export default function CashierBill({table,data,run,onClose,ui}){
    <div className="bill-total">Consumo da mesa <strong>{money(table.total)}</strong></div>
    {data.user.role==='admin'&&<><Field label="Desconto (R$)" type="number" step="0.01" min="0" max={table.total/100} value={discount} onChange={e=>setDiscount(e.target.value)} disabled={busy}/>{Number(discount)>0&&<Field label="Motivo do desconto" name="reason" required maxLength={300} disabled={busy}/>}</>}
    <label className="field">Pagamento recebido presencialmente<select name="method" disabled={busy}><option value="pix">Pix</option><option value="card">Cartão na maquininha</option><option value="cash">Dinheiro</option></select></label>
-   <div className="bill-total">Total a receber <strong>{money(table.total-(Number.isFinite(discountCents)?discountCents:0))}</strong></div>
+   <div className="bill-total">Total a receber <strong>{money(due)}</strong></div>
+   {pix&&<PixBox payload={pix} amount={due} note="O cliente pode ler este QR Code aqui ou na pré-conta impressa. Confira o comprovante antes de encerrar."/>}
+   <Button type="button" className="w-full" onClick={printPreBill}><Printer size={17}/> Imprimir pré-conta</Button>
    {!canClose&&<p className="error-text">{!table.checkout_locked?'Bloqueie a conta para conferir e encerrar.':orders.some(o=>!['delivered','cancelled'].includes(o.status))?'Entregue ou cancele os pedidos pendentes antes de encerrar.':'Confira o desconto informado.'}</p>}
    {error&&<p className="error-text" role="alert">{error}</p>}
    <p className="muted">Encerre somente após receber. O cliente verá “Conta encerrada” e poderá consultar seu resumo.</p>

@@ -7,7 +7,7 @@ import {hashPassword} from '../server/security.mjs';
 
 async function fixture(){
  const DB=database(':memory:');
- for(const name of ['0001','0002','0003','0004','0005'])DB.exec(fs.readFileSync(new URL(`../server/migrations/${name}.sql`,import.meta.url),'utf8'));
+ for(const name of ['0001','0002','0003','0004','0005','0006'])DB.exec(fs.readFileSync(new URL(`../server/migrations/${name}.sql`,import.meta.url),'utf8'));
  await DB.prepare("INSERT INTO restaurants(id,name,slug,logo,hours_mode,override_until) VALUES('r','Teste isolado','r','/logo.png','open',?)").bind(Date.now()+3600000).run();
  await DB.prepare("INSERT INTO subscriptions(restaurant_id,status,starts,expires,reference) VALUES('r','active','2020-01-01','2030-01-01','test')").run();
  await DB.prepare("INSERT INTO users(id,restaurant_id,email,name,role,password) VALUES('u','r','qa@example.test','Caixa','admin',?)").bind(await hashPassword('TestOnlyPassword123!')).run();

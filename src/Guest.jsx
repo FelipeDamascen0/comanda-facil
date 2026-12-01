@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Armchair,ArrowRight,Bell,BookOpen,Check,Clock,Plus,Receipt,ShoppingBag,UtensilsCrossed,X} from 'lucide-react';
 import {requestJSON} from './Reliability.jsx';
 import './guest-service.css';
+import PixBox from './PixBox.jsx';
 const api=(path,body)=>requestJSON('/api',path,body);
 const money=n=>(Number(n||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const labels={sent:'Novo pedido',accepted:'Aceito',preparing:'Em preparo',ready:'Pronto',delivered:'Entregue',cancelled:'Cancelado'};
@@ -30,6 +31,7 @@ export function AccountSummary({state}){
    <div className="account-grand-total"><span>{closed?'Total recebido pelo caixa':'Total da mesa'}</span><strong>{money(account.total)}</strong></div>
    <p>{closed?'Resumo de consumo. Não substitui documento fiscal.':'O total inclui os demais participantes. A divisão do pagamento deve ser combinada com a equipe.'}</p>
   </div>
+  {!closed&&account.pix&&<PixBox payload={account.pix} amount={account.total} note="Valor total da mesa. Para dividir, combine com a equipe. Depois de pagar, mostre o comprovante: o caixa confirma o recebimento."/>}
  </section>;
 }
 

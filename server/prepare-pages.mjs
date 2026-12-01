@@ -17,14 +17,15 @@ fs.cpSync(dist,assets,{recursive:true});
 const modules=path.join(assets,'_worker.js');
 fs.mkdirSync(modules);
 fs.copyFileSync(path.join(root,'server','worker.mjs'),path.join(modules,'index.js'));
-for(const name of ['api.mjs','platform.mjs','security.mjs','schedule.mjs','media.mjs']){
+for(const name of ['api.mjs','platform.mjs','security.mjs','schedule.mjs','media.mjs','pix.mjs']){
   fs.copyFileSync(path.join(root,'server',name),path.join(modules,name));
 }
 fs.writeFileSync(path.join(stage,'wrangler.jsonc'),JSON.stringify({
   name:project,
   pages_build_output_dir:'./public',
   compatibility_date:workerConfig.compatibility_date,
-  d1_databases:workerConfig.d1_databases.map(({binding,database_name,database_id})=>({binding,database_name,database_id}))
+  d1_databases:workerConfig.d1_databases.map(({binding,database_name,database_id})=>({binding,database_name,database_id})),
+  ...(workerConfig.r2_buckets?{r2_buckets:workerConfig.r2_buckets.map(({binding,bucket_name})=>({binding,bucket_name}))}:{})
 },null,2));
 fs.writeFileSync(path.join(root,'.data','pages-stage.txt'),stage);
 console.log('Preparado: '+stage);
