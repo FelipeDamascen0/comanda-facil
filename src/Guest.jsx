@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Armchair,ArrowRight,Bell,BookOpen,Check,Clock,Plus,Receipt,ShoppingBag,UtensilsCrossed,X} from 'lucide-react';
+import {Armchair,ArrowRight,Bell,BookOpen,Check,Clock,Plus,Receipt,ShoppingBag,UtensilsCrossed,X,QrCode,CreditCard,Banknote,Store} from 'lucide-react';
 import {requestJSON} from './Reliability.jsx';
 import './guest-service.css';
 import PixBox from './PixBox.jsx';
@@ -31,9 +31,17 @@ export function AccountSummary({state}){
    <div className="account-grand-total"><span>{closed?'Total recebido pelo caixa':'Total da mesa'}</span><strong>{money(account.total)}</strong></div>
    <p>{closed?'Resumo de consumo. Não substitui documento fiscal.':'O total inclui os demais participantes. A divisão do pagamento deve ser combinada com a equipe.'}</p>
   </div>
-  {!closed&&account.pix&&<PixBox payload={account.pix} amount={account.total} note="Valor total da mesa. Para dividir, combine com a equipe. Depois de pagar, mostre o comprovante: o caixa confirma o recebimento."/>}
+  {!closed&&bill&&!bill.done&&PAY[bill.pay_method]&&bill.pay_method!=='pix'&&<div className="pay-note"><b>{PAY[bill.pay_method].label}</b> · {PAY[bill.pay_method].wait}</div>}
+  {!closed&&account.pix&&bill?.pay_method==='pix'&&!bill.done&&<PixBox payload={account.pix} amount={account.total} note="Valor total da mesa. Para dividir, combine com a equipe. Depois de pagar, mostre o comprovante: o caixa confirma o recebimento."/>}
  </section>;
 }
+
+export const PAY={
+ pix:{icon:QrCode,label:'Pix',hint:'Pague pelo celular agora',wait:'Pague pelo QR Code abaixo e mostre o comprovante.'},
+ card:{icon:CreditCard,label:'Cartão',hint:'Levamos a maquininha',wait:'A equipe está levando a maquininha.'},
+ cash:{icon:Banknote,label:'Dinheiro',hint:'Levamos o troco',wait:'A equipe está vindo receber.'},
+ counter:{icon:Store,label:'No caixa',hint:'Vou pagar no balcão',wait:'Pode ir ao caixa quando quiser.'},
+};
 
 function ServiceActions({state,onState,onBill,Button}){
  const[busy,setBusy]=useState(''),[error,setError]=useState(''),[,setClock]=useState(0);
@@ -41,10 +49,13 @@ function ServiceActions({state,onState,onBill,Button}){
  useEffect(()=>{const timer=setInterval(()=>setClock(n=>n+1),30000);return()=>clearInterval(timer)},[]);
  if(state.account?.status==='closed')return null;
  const waiter=state.account?.calls?.find(c=>c.kind==='waiter'),bill=state.account?.calls?.find(c=>c.kind==='bill');
- async function request(kind){
+ const[choosing,setChoosing]=useState(false);
+ const hasPix=!!state.account?.pix;
+ async function request(kind,method){
   if(gate.current)return;gate.current=true;setBusy(kind);setError('');
   try{
-   const result=await api('/guest/call',{kind});
+   const result=await api('/guest/call',{kind,...(method?{method}:{})});
+   if(kind==='bill')setChoosing(false);
    onState(previous=>previous?{...previous,account:{...previous.account,calls:[...(previous.account?.calls||[]).filter(c=>c.kind!==kind),result.call]}}:previous);
    if(kind==='bill')onBill();
   }catch(e){setError(e.message)}finally{gate.current=false;setBusy('')}
@@ -54,10 +65,11 @@ function ServiceActions({state,onState,onBill,Button}){
    <Bell size={22}/><div className="service-copy" role="status"><strong>{waiter&&!waiter.done?'Atendente solicitado':waiter?.done?'Chamado atendido':'Precisa de ajuda?'}</strong><p>{waiter&&!waiter.done?`${waiting(waiter.created)} · Aguarde a equipe na mesa.`:waiter?.done?'A equipe marcou seu chamado como atendido.':'Avise a equipe sem sair da mesa.'}</p></div>
    <Button disabled={!!busy||!!waiter&&!waiter.done} onClick={()=>request('waiter')}>{busy==='waiter'?'Enviando…':waiter&&!waiter.done?'Aguardando atendimento':waiter?.done?'Chamar novamente':'Chamar atendente'}</Button>
   </div>
-  <div className={'service-action bill '+(bill&&!bill.done||state.account?.locked?'pending':'')}>
-   <Receipt size={22}/><div className="service-copy" role="status"><strong>{state.account?.locked?'Conta em conferência':bill&&!bill.done?'Conta solicitada':bill?.done?'Solicitação de conta atendida':'Pronto para fechar?'}</strong><p>{state.account?.locked?'Confira o resumo enquanto o caixa verifica a conta.':bill&&!bill.done?`${waiting(bill.created)} · A equipe já foi avisada.`:'Veja seu consumo e acompanhe a conta da mesa.'}</p></div>
-   <Button disabled={!!busy} onClick={()=>bill||state.account?.locked?onBill():request('bill')}>{busy==='bill'?'Enviando…':bill||state.account?.locked?'Ver resumo da conta':'Pedir a conta'}</Button>
-   {!!bill?.done&&!state.account?.locked&&<button className="text-button" disabled={!!busy} onClick={()=>request('bill')}>Solicitar conta novamente</button>}
+  <div className={'service-action bill '+(bill&&!bill.done||state.account?.locked?'pending':'')+(choosing?' choosing':'')}>
+   <Receipt size={22}/><div className="service-copy" role="status"><strong>{choosing?'Como você vai pagar?':state.account?.locked?'Conta em conferência':bill&&!bill.done?'Conta solicitada':bill?.done?'Solicitação de conta atendida':'Pronto para fechar?'}</strong><p>{choosing?'A equipe já se prepara para te atender.':bill&&!bill.done&&PAY[bill.pay_method]?`${waiting(bill.created)} · ${PAY[bill.pay_method].wait}`:state.account?.locked?'Confira o resumo enquanto o caixa verifica a conta.':bill&&!bill.done?`${waiting(bill.created)} · A equipe já foi avisada.`:'Escolha como pagar e a equipe vem até você.'}</p></div>
+   {choosing?<div className="pay-choice">{Object.entries(PAY).filter(([id])=>id!=='pix'||hasPix).map(([id,p])=><button key={id} disabled={!!busy} className={bill?.pay_method===id&&!bill.done?'selected':''} onClick={()=>request('bill',id)}><span><p.icon size={22}/></span><b>{p.label}</b><small>{p.hint}</small></button>)}<button className="text-button" onClick={()=>setChoosing(false)}>Voltar</button></div>
+   :<>{bill&&!bill.done||state.account?.locked?<Button disabled={!!busy} onClick={onBill}>Ver resumo da conta</Button>:<Button className="primary" disabled={!!busy} onClick={()=>setChoosing(true)}>{busy==='bill'?'Enviando…':bill?.done?'Pedir a conta novamente':'Pedir a conta'}</Button>}
+   {bill&&!bill.done&&!state.account?.locked&&<button className="text-button" disabled={!!busy} onClick={()=>setChoosing(true)}>Trocar forma de pagamento</button>}</>}
   </div>
   {error&&<p className="error-text" role="alert">{error}</p>}
  </section>;
@@ -115,20 +127,20 @@ export default function Guest({qr,ui}){
  },[state?.participant?.id,closed]);
  useEffect(()=>{if(locked||closed){setTab('bill');setBasket(false);setPick(null)}},[locked,closed]);
  useEffect(()=>{if(tab==='bill')accountRef.current?.scrollIntoView({behavior:'smooth',block:'start'})},[tab]);
- async function send(){
+ async function send(joinFields){
   if(inflight.current)return;
-  if(!state){setJoin(true);return}
   if(!canOrder){setError('Novos pedidos estão pausados. Confira a conta ou fale com a equipe.');return}
   inflight.current=true;setBusy(true);setError('');
   try{
+   if(!state){await api('/join',{...joinFields,qr});acceptState(await api('/guest/state'))}
    await api('/guest/order',{items:cart,expected_total:total,idem:idem.current});
    clearCart();setBasket(false);setTab('orders');setNotice('Pedido enviado. Acompanhe o preparo em Meus pedidos.');
    try{acceptState(await api('/guest/state'))}catch{setOnline(false)}
   }catch(e){setError(e.message);loadMenu()}finally{inflight.current=false;setBusy(false)}
  }
- return <div className="guest"><header className="guest-header"><a href={'/m/'+qr} aria-label="Cardápio"><Brand/></a>{menu&&<span className="table-pill"><Armchair size={16}/> Mesa {menu.table.name}</span>}</header>
+ return <div className="guest"><header className="guest-header"><a href={'/m/'+qr} className="guest-brand" aria-label="Cardápio">{menu?.table.logo?<img src={menu.table.logo} alt="" width="40" height="40"/>:<span className="guest-brand-icon"><UtensilsCrossed size={20}/></span>}<span>{menu?.table.restaurant||'Cardápio'}</span></a>{menu&&<span className="table-pill"><Armchair size={16}/> Mesa {menu.table.name}</span>}</header>
   {!menu?<div className="empty">{error||'Carregando o cardápio…'}</div>:<>
-   <section className="guest-hero">{menu.table.logo&&<img src={menu.table.logo} alt="Logo do restaurante" width="64" height="64" style={{borderRadius:12,marginBottom:18}}/>}<h1>{menu.table.restaurant}</h1><p>{menu.table.hours}</p></section>
+   <section className="guest-hero"><span className={'open-chip '+(menu.availability?.open?'on':'')}>{menu.availability?.open?'Aberto agora':'Fechado no momento'}</span><h1>{state?`Olá, ${state.participant.name.split(' ')[0]}!`:'O que vai ser hoje?'}</h1><p>{menu.availability?.open?'Escolha os itens, toque em enviar e a cozinha recebe na hora.':menu.table.hours}</p></section>
    <div className="guest-content">
     {error&&<div className="alert error" role="alert">{error}<button aria-label="Fechar erro" onClick={()=>setError('')}><X size={16}/></button></div>}
     {notice&&<div className="alert" role="status">{notice}<button aria-label="Fechar aviso" onClick={()=>setNotice('')}><X size={16}/></button></div>}
@@ -139,14 +151,13 @@ export default function Guest({qr,ui}){
     {tab==='bill'&&state?<div ref={accountRef} className="account-anchor"><AccountSummary state={state}/></div>:tab==='menu'?<>
      {closed&&<div className="alert">Sua visita foi encerrada. O resumo continua na aba Conta.<Button disabled={!menu.availability?.open} onClick={()=>{setState(null);setJoin(true)}}>Iniciar nova visita</Button></div>}
      {locked&&!closed&&<div className="alert" role="status">Conta em conferência. Novos pedidos estão pausados.<button onClick={()=>setTab('bill')}>Ver conta</button></div>}
-     {!state&&<div className="join-banner"><div><strong>Peça pelo celular</strong><p>Informe seu nome para enviar os pedidos desta mesa.</p></div><Button disabled={!canOrder} onClick={()=>setJoin(true)}>Entrar <ArrowRight size={16}/></Button></div>}
      <div className="categories">{['Todos',...new Set(menu.products.map(p=>p.category))].map(c=><button key={c} className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div>
-     <h2 className="menu-title">{category==='Todos'?'Cardápio':category}</h2><div className="guest-products">{menu.products.filter(p=>category==='Todos'||p.category===category).map(p=><button key={p.id} className={'guest-product '+(!p.available?'unavailable':'')} disabled={!p.available||!canOrder} onClick={()=>setPick(p)}><div><small>{p.category}</small><h3>{p.name}</h3><p>{p.description}</p><strong>{money(p.price)}</strong>{!p.available&&<span className="badge">Indisponível</span>}</div><div className="guest-photo">{p.image?<img src={p.image} alt={p.name}/>:<UtensilsCrossed size={28}/>}<span className="add-circle"><Plus size={20}/></span></div></button>)}</div><p className="menu-info">{menu.table.info}</p>
+     {(category==='Todos'?[...new Set(menu.products.map(p=>p.category))]:[category]).map(cat=><section key={cat} className="menu-section"><h2 className="menu-title">{cat}</h2><div className="guest-products">{menu.products.filter(p=>p.category===cat).map(p=>{const inCart=cart.filter(i=>i.product_id===p.id).reduce((n,i)=>n+i.qty,0);return <button key={p.id} className={'guest-product '+(!p.available?'unavailable':'')+(inCart?' in-cart':'')} disabled={!p.available||!canOrder} onClick={()=>setPick(p)}><div><h3>{p.name}</h3>{p.description&&<p>{p.description}</p>}<strong>{money(p.price)}</strong>{!p.available&&<span className="badge">Esgotado</span>}</div><div className="guest-photo">{p.image?<img src={p.image} alt={p.name}/>:<UtensilsCrossed size={28}/>}{p.available&&canOrder&&<span className="add-circle">{inCart?<b>{inCart}</b>:<Plus size={20}/>}</span>}</div></button>})}</div></section>)}<p className="menu-info">{menu.table.info}</p>
     </>:<>
      <div className="section-title"><h2>{state?'Pedidos de '+state.participant.name:'Seus pedidos'}</h2></div>
      {state?.orders.length?state.orders.map(o=><article key={o.id} className="guest-order"><div className="section-title"><strong>Pedido #{o.id.slice(0,6).toUpperCase()}</strong><span className={'badge '+o.status}>{labels[o.status]}</span></div>{o.items.map((item,n)=><p key={n}>{item.qty}× {item.name}<strong>{money(item.qty*item.unit)}</strong></p>)}<div className="order-total"><span>Total</span><strong>{o.status==='cancelled'?<s>{money(o.total)}</s>:money(o.total)}</strong></div><p className="status-explanation" role="status">{explanations[o.status]}</p></article>):<Empty>Seus pedidos aparecerão aqui.</Empty>}
     </>}
-    <footer>Os itens dos seus pedidos são visíveis apenas para você e para a equipe.</footer>
+    <footer>Seus pedidos são visíveis só para você e para a equipe.<br/><span className="powered">Pedidos por Comanda Fácil</span></footer>
    </div>
    {cart.length>0&&canOrder&&<button className="cart-bar" onClick={()=>setBasket(true)}><span><ShoppingBag size={20}/><b>{cart.reduce((sum,i)=>sum+i.qty,0)}</b> Ver meu pedido</span><strong>{money(total)} <ArrowRight size={17}/></strong></button>}
   </>}
@@ -156,6 +167,6 @@ export default function Guest({qr,ui}){
    const fields=Object.fromEntries(new FormData(e.currentTarget));
    try{await api('/join',{...fields,qr});acceptState(await api('/guest/state'));setJoin(false);setError('')}catch(e){setError(e.message)}finally{inflight.current=false;setBusy(false)}
   }}>{menu?.requiresPin&&<Field label="Código do salão" name="pin" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6}/>}<Field label="Como podemos chamar você?" name="name" required maxLength={60} autoComplete="given-name"/>{error&&<p className="error-text">{error}</p>}<Button className="primary w-full" disabled={busy||!canOrder}>Entrar na mesa</Button></form></Modal>}
-  {basket&&<Modal title="Confira seu pedido" onClose={()=>!busy&&setBasket(false)}><CartLines cart={cart} setCart={value=>{if(!busy){setCart(value);idem.current=crypto.randomUUID()}}}/><div className="bill-total">Total <strong>{money(total)}</strong></div>{error&&<p className="error-text" role="alert">{error}</p>}<Button className="primary w-full" disabled={busy||!cart.length||!canOrder} onClick={send}>{busy?'Enviando…':state?'Confirmar e enviar pedido':'Entrar na mesa para pedir'}</Button></Modal>}
+  {basket&&<Modal className="basket-sheet" title="Seu pedido" onClose={()=>!busy&&setBasket(false)}><CartLines cart={cart} setCart={value=>{if(!busy){setCart(value);idem.current=crypto.randomUUID();if(!value.length)setBasket(false)}}}/><button className="text-button" onClick={()=>setBasket(false)}><Plus size={15}/> Adicionar mais itens</button><div className="bill-total">Total <strong>{money(total)}</strong></div><form onSubmit={e=>{e.preventDefault();send(Object.fromEntries(new FormData(e.currentTarget)))}}>{!state&&<>{menu?.requiresPin&&<Field label="Código do salão (peça à equipe)" name="pin" inputMode="numeric" pattern="[0-9]{6}" required maxLength={6}/>}<Field label="Seu nome" name="name" required maxLength={60} autoComplete="given-name" placeholder="Para a equipe saber de quem é"/></>}{error&&<p className="error-text" role="alert">{error}</p>}<Button className="primary w-full send-order" disabled={busy||!cart.length||!canOrder}>{busy?'Enviando…':`Enviar pedido · ${money(total)}`}</Button></form></Modal>}
  </div>;
 }

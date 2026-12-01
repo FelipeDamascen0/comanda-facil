@@ -1,0 +1,117 @@
+/* Telas operacionais simplificadas: cozinha, fechamento de conta e cardápio do cliente. */
+
+/* ---------- Cozinha: 3 colunas, letras grandes, um botão ---------- */
+.kitchen-tabs{display:none}
+.kitchen-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.kcol{background:#eaefec;border:1px solid #e0e7e3;border-radius:18px;padding:12px;min-height:240px}
+.kcol>h2{display:flex;align-items:center;gap:8px;font-size:17px;padding:6px 6px 12px;flex-wrap:wrap}
+.kcol>h2 b{background:#fff;border-radius:999px;padding:1px 10px;font-size:14px;box-shadow:var(--sh-1)}
+.kcol>h2 small{width:100%;font-size:12px;font-weight:500;color:var(--muted);margin-top:-4px}
+.kcol.k-new>h2{color:#9a5f14}.kcol.k-new>h2 b{background:#e3a64b;color:#fff}
+.kcol.k-cooking>h2{color:var(--blue)}.kcol.k-ready>h2{color:var(--green)}.kcol.k-ready>h2 b{background:var(--green);color:#fff}
+.kcol-empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 12px}
+.kt{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh-1)}
+.kt.sent{box-shadow:inset 0 4px 0 #e3a64b,var(--sh-2);animation:cf-arrive .5s ease-out}
+.kt.ready{box-shadow:inset 0 4px 0 var(--green),var(--sh-1)}
+.kt>header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kt-table{font-size:15px;color:var(--ink-2)}.kt-table b{font-size:28px;letter-spacing:-.03em;color:var(--ink);margin-left:2px}
+.kt-time{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--muted);padding:4px 9px;border-radius:999px;background:#f1f4f2}
+.kt-time.warn{background:var(--amber-bg);color:#9a5f14}.kt-time.late{background:var(--red-bg);color:var(--red)}
+.kt-who{font-size:13px;color:var(--muted);margin:2px 0 10px}
+.kt-items{list-style:none;margin:0;padding:10px 0 0;border-top:1px dashed var(--line-2);display:flex;flex-direction:column;gap:10px}
+.kt-items li{display:flex;gap:10px;align-items:flex-start}
+.kt-items li>b{min-width:34px;height:34px;display:grid;place-items:center;background:var(--ink);color:var(--lime);border-radius:9px;font-size:17px}
+.kt-items li>div{display:flex;flex-direction:column;gap:3px;padding-top:5px}
+.kt-items span{font-size:17px;font-weight:650;line-height:1.25}.kt-items small{font-size:13px;color:var(--muted)}
+.kt-items em{font-style:normal;font-size:14px;font-weight:700;color:#7a4c0f;background:var(--amber-bg);border-left:3px solid #e3a64b;border-radius:6px;padding:4px 8px;align-self:flex-start}
+.kt>footer{display:flex;gap:8px;margin-top:14px}
+.kt-main{flex:1;min-height:52px;font-size:16px}
+.kt-wait{flex:1;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--green);background:var(--green-bg);border-radius:10px;font-weight:600}
+@media(max-width:900px){
+ .kitchen-tabs{display:flex;gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+ .kitchen-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:650;font-size:15px;color:var(--ink-2)}
+ .kitchen-tabs button b{background:#eef2ef;border-radius:999px;padding:0 8px;font-size:13px}
+ .kitchen-tabs button.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+ .kitchen-tabs button.k-new b{background:#e3a64b;color:#fff}
+ .kitchen-cols{grid-template-columns:1fr}.kcol{display:none;background:transparent;border:0;padding:0}.kcol.current{display:block}.kcol>h2{display:none}
+}
+
+/* ---------- Fechamento de conta ---------- */
+.bill-hero{text-align:center;padding:18px 0 20px;border-bottom:1px solid var(--line)}
+.bill-hero>small{font-size:13px;color:var(--muted)}
+.bill-hero>strong{display:block;font-size:44px;letter-spacing:-.04em;line-height:1.1;margin:2px 0;font-variant-numeric:tabular-nums}
+.bill-hero>span{font-size:13px;color:var(--muted)}
+.bill-hero-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.bill-hero-actions .btn{min-height:40px;font-size:13px}
+.bill-note{font-size:12px;color:var(--blue);margin-top:10px}
+.table-sheet>.bill-warning{display:flex;gap:12px;margin:16px 24px 0;padding:14px 16px;border-radius:14px;background:var(--amber-bg);border:1px solid #f0d49e;color:#7a4c0f}
+.bill-warning svg{flex-shrink:0}.bill-warning strong{font-size:15px}.bill-warning p{font-size:13px;margin-top:2px}
+.bill-people{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bill-person+.bill-person{border-top:1px solid var(--line)}
+.bill-person summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;font-size:15px}
+.bill-person summary::-webkit-details-marker{display:none}
+.bill-person summary strong{flex:1}.bill-person summary span{font-weight:650;font-variant-numeric:tabular-nums}
+.bill-person summary svg{color:var(--muted);transition:transform .15s}.bill-person[open] summary svg{transform:rotate(180deg)}
+.bill-person ul{list-style:none;margin:0;padding:0 16px 12px;display:flex;flex-direction:column;gap:6px}
+.bill-person li{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink-2)}
+.bill-person li small{display:block;font-size:12px;color:var(--muted)}
+.bill-cancelled{font-size:12px;color:var(--muted);margin-top:8px}
+.pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pay-methods button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:650;font-size:15px;color:var(--ink-2);transition:border-color .15s,background .15s}
+.pay-methods button svg{color:#7d958a}
+.pay-methods button.selected{border-color:var(--ink);background:#f4f9e6;color:var(--ink)}.pay-methods button.selected svg{color:var(--ink)}
+.bill-hint{margin-top:12px}
+.cash-box{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}.cash-box .field{flex:1;min-width:160px;margin-bottom:0}
+.cash-change{padding:12px 16px;border-radius:12px;background:var(--green-bg);color:var(--green);font-size:15px}.cash-change b{font-size:20px}
+.cash-change.short{background:var(--red-bg);color:var(--red)}
+.bill-discount-link{margin:0!important}
+.discount-box{background:#f6f8f7;border-radius:14px;padding:4px 14px 10px}
+.bill-confirm p{text-align:center;font-size:15px;margin-bottom:10px}
+.bill-confirm>div{display:grid;grid-template-columns:1fr 2fr;gap:8px}.bill-confirm .btn{min-height:52px}
+@media(max-width:600px){.table-sheet>.bill-warning{margin-inline:16px}.bill-hero>strong{font-size:38px}}
+
+/* ---------- Cliente ---------- */
+.guest-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;min-width:0}
+.guest-brand span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guest-brand img{width:40px;height:40px;border-radius:12px;object-fit:cover;flex-shrink:0;box-shadow:var(--sh-1)}
+.guest-brand-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--lime);color:var(--ink);flex-shrink:0}
+.guest .guest-hero{padding-top:26px;padding-bottom:26px}
+.guest .guest-hero h1{font-size:clamp(26px,6vw,38px);margin-top:10px}
+.guest .guest-hero p{margin-top:6px}
+.open-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#ffd2c4}
+.open-chip:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.open-chip.on{color:var(--lime)}
+.guest .menu-title{font-size:20px;margin:26px 0 14px}
+.guest-product.in-cart{border-color:#b9d98a;background:#fbfef4}
+.add-circle b{font-size:14px;font-weight:800;color:var(--ink)}
+.guest footer .powered{opacity:.7;font-size:11px}
+.basket-sheet .text-button{margin:10px 0 0}
+.basket-sheet .send-order{min-height:54px;font-size:16px;margin-top:6px}
+.picker-sheet legend small.req{color:#9a5f14;font-weight:600}
+.picker-bar{position:sticky;bottom:-26px;background:#fff;margin:16px -26px -26px;padding:14px 26px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
+.picker-bar .btn.primary{min-height:50px;font-size:15px}
+@media(max-width:600px){
+ dialog.picker-sheet,dialog.basket-sheet{width:100vw;max-width:100vw;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:92dvh}
+}
+.kt>footer{flex-wrap:wrap;align-items:center}
+.kt-main{flex:1 1 100%;white-space:nowrap;padding-inline:10px}
+.kt>footer .ts-icon{width:40px;min-height:40px}
+.kt>footer>.ts-icon:first-of-type{margin-left:auto}
+.kt-wait{flex:1 1 100%;min-height:44px}
+.guest-hero>.open-chip{display:inline-flex;width:auto}
+
+/* ---------- Forma de pagamento escolhida pelo cliente ---------- */
+.service-action.choosing{grid-column:1/-1;background:#fff;border-color:var(--ink)}
+.pay-choice{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pay-choice>button:not(.text-button){display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:14px;border:2px solid var(--line);background:#fff;text-align:left;transition:border-color .15s,background .15s}
+.pay-choice>button:not(.text-button):hover{border-color:#9fbf8a;background:#fbfef4}
+.pay-choice>button.selected{border-color:var(--ink);background:#f4f9e6}
+.pay-choice>button span{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--ink);color:var(--lime);margin-bottom:4px}
+.pay-choice>button b{font-size:16px;color:var(--ink)}.pay-choice>button small{font-size:12px;color:var(--muted)}
+.pay-choice>.text-button{grid-column:1/-1;margin:2px auto 0}
+.pay-note{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--blue-bg);color:#34508a;font-size:14px;line-height:1.5}
+.pay-todo{display:block;width:100%;font-style:normal;font-size:12px;font-weight:700;margin-top:2px;color:#34508a}
+.pay-todo.card,.pay-todo.cash{color:#7a4c0f}
+.table-sheet>.bill-chosen{display:flex;flex-direction:column;gap:2px;margin:16px 24px 0;padding:12px 16px;border-radius:14px;background:var(--blue-bg);border:1px solid #c9d5f0;color:#34508a;font-size:14px}
+.bill-chosen strong{font-size:15px}
+@media(max-width:600px){.table-sheet>.bill-chosen{margin-inline:16px}}

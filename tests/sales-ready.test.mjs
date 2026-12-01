@@ -15,7 +15,7 @@ test('Pix: CRC do exemplo oficial, normalização de chaves e valor no payload',
 });
 
 async function setup(env={}){
- const DB=database(':memory:');for(const f of ['0001','0002','0003','0004','0005','0006'])DB.exec(fs.readFileSync(new URL(`../server/migrations/${f}.sql`,import.meta.url),'utf8'));
+ const DB=database(':memory:');for(const f of ['0001','0002','0003','0004','0005','0006','0007'])DB.exec(fs.readFileSync(new URL(`../server/migrations/${f}.sql`,import.meta.url),'utf8'));
  const password=await hashPassword('TestingSecure!123');
  for(const r of ['a','b']){await DB.prepare('INSERT INTO restaurants(id,name,slug) VALUES(?,?,?)').bind(r,'Casa '+r,r).run();await DB.prepare("INSERT INTO subscriptions(restaurant_id,status,starts,expires,reference) VALUES(?,'active','2020-01-01','2030-01-01','t')").bind(r).run();for(const role of ['admin','cashier','kitchen'])await DB.prepare('INSERT INTO users(id,restaurant_id,name,email,role,password) VALUES(?,?,?,?,?,?)').bind(r+role,r,role,role+'@'+r+'.test',role,password).run();}
  const client=()=>({cookies:{},async call(path,body){const r=await api(new Request('http://local/api'+path,{method:body?'POST':'GET',headers:{cookie:Object.entries(this.cookies).map(([k,v])=>k+'='+v).join('; '),...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),{DB,...env});const c=r.headers.get('set-cookie');if(c){const [k,v]=c.split(';')[0].split('=');this.cookies[k]=v}return {status:r.status,data:r.headers.get('content-type')?.includes('json')?await r.json():r}}});
@@ -61,4 +61,19 @@ test('Pix na conta do cliente, sinal de mudanças e fotos no R2',async()=>{
  assert.match(account.pix,/caixa@casa\.com\.br/);assert.match(account.pix,/540524\.00/);
  const kitchen=client();await kitchen.call('/login',{email:'kitchen@a.test',password:'TestingSecure!123'});
  assert.equal((await kitchen.call('/pix',{clear:true})).status,403);
+});
+
+test('Cliente escolhe a forma de pagamento ao pedir a conta e a equipe vê',async()=>{
+ const {DB,client}=await setup();const admin=client(),guest=client();
+ await admin.call('/login',{email:'admin@a.test',password:'TestingSecure!123'});
+ await DB.prepare("INSERT INTO media(id,restaurant_id,mime,data,bytes) VALUES('m','a','image/png','iVBORw0KGgo=',8)").run();
+ await DB.prepare("UPDATE restaurants SET logo='/api/media/m',hours_mode='open',override_until=? WHERE id='a'").bind(Date.now()+3600000).run();
+ await admin.call('/tables',{name:'05'});const qr=(await DB.prepare('SELECT qr FROM tables').first()).qr;
+ await guest.call('/join',{qr,name:'Lia'});
+ assert.equal((await guest.call('/guest/call',{kind:'bill',method:'cheque'})).status,400);
+ const first=await guest.call('/guest/call',{kind:'bill',method:'card'});assert.equal(first.data.call.pay_method,'card');
+ const changed=await guest.call('/guest/call',{kind:'bill',method:'cash'});assert.equal(changed.data.call.id,first.data.call.id,'mesmo chamado');assert.equal(changed.data.call.pay_method,'cash');
+ const st=(await admin.call('/state')).data;assert.equal(st.calls.filter(c=>c.kind==='bill').length,1);assert.equal(st.calls[0].pay_method,'cash');
+ assert.equal((await guest.call('/guest/state')).data.account.calls.find(c=>c.kind==='bill').pay_method,'cash');
+ assert.equal((await guest.call('/guest/call',{kind:'waiter',method:'pix'})).data.call.pay_method,'','garçom não guarda forma de pagamento');
 });
